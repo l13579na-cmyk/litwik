@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>인수인계 주간 스케줄링 대시보드</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --p1: #ef4444;
+      --p1-bg: #fef2f2;
+      --p2: #f59e0b;
+      --p2-bg: #fffbeb;
+      --p3: #3b82f6;
+      --p3-bg: #eff6ff;
+      --p4: #10b981;
+      --p4-bg: #ecfdf5;
+      --accent: #4f46e5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      background: var(--card);
+      padding: 20px 24px;
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .progress-box { min-width: 240px; }
+    .progress-label {
+      display: flex; justify-content: space-between;
+      font-size: 0.85rem; font-weight: 600; margin-bottom: 6px;
+    }
+    .progress-bar {
+      height: 10px; background: var(--border); border-radius: 999px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease;
+    }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; align-items: center;
+    }
+    input[type="text"], select {
+      padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--card); font-size: 0.9rem; color: var(--text); outline: none;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--accent); }
+    .btn-reset {
+      padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--card); cursor: pointer; font-size: 0.85rem; color: var(--muted);
+    }
+    .btn-reset:hover { background: #f8fafc; color: var(--text); }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+    }
+    .column {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .col-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 10px; border-bottom: 2px solid var(--border);
+    }
+    .col-title { font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    }
+    .p1 .col-header { border-color: var(--p1); }
+    .p1 .badge { background: var(--p1-bg); color: var(--p1); }
+    .p2 .col-header { border-color: var(--p2); }
+    .p2 .badge { background: var(--p2-bg); color: var(--p2); }
+    .p3 .col-header { border-color: var(--p3); }
+    .p3 .badge { background: var(--p3-bg); color: var(--p3); }
+    .p4 .col-header { border-color: var(--p4); }
+    .p4 .badge { background: var(--p4-bg); color: var(--p4); }
+
+    .task-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #ffffff;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .task-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+    .task-card.done { opacity: 0.55; background: #f8fafc; }
+    .task-card.done .task-title { text-decoration: line-through; }
+    .task-card input[type="checkbox"] {
+      margin-top: 4px; width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer;
+    }
+    .task-body { flex: 1; }
+    .task-title { font-weight: 600; font-size: 0.92rem; margin-bottom: 4px; word-break: break-all; }
+    .task-meta {
+      display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.78rem; color: var(--muted);
+    }
+    .tag {
+      background: #f1f5f9; padding: 2px 7px; border-radius: 6px; color: #334155; font-weight: 500;
+    }
+    .due { color: #dc2626; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>📅 인수인계 주간 스케줄링 대시보드</h1>
+        <p>전임자 업무 메모 및 이메일 기반 우선순위 보드 (다음 확인 기한: 2026-09-28)</p>
+      </div>
+      <div class="progress-box">
+        <div class="progress-label">
+          <span>이번 주 처리 진행률</span>
+          <span id="progressText">0 / 20 (0%)</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="파일명, 프로젝트, 담당자 검색..." />
+      <select id="projectFilter">
+        <option value="ALL">전체 프로젝트</option>
+      </select>
+      <select id="ownerFilter">
+        <option value="ALL">전체 담당자</option>
+      </select>
+      <button class="btn-reset" id="resetBtn">체크 초기화</button>
+    </div>
+
+    <div class="board" id="board"></div>
+  </div>
+
+  <script>
+    const tasks = [
+      // 1순위: 회신 대기
+      { id: 1, priority: 1, status: "회신 대기", file: "팀장님_피드백_0924.txt", project: "신규 고객 온보딩", owner: "김서준", due: "2026-09-28" },
+      { id: 2, priority: 1, status: "회신 대기", file: "발주전_확인할것.txt", project: "신규 고객 온보딩", owner: "김서준", due: "2026-09-28" },
+      { id: 3, priority: 1, status: "회신 대기", file: "견적비교_메모.txt", project: "협력사 설명회", owner: "최민재", due: "2026-09-28" },
+      { id: 4, priority: 1, status: "회신 대기", file: "파일명_수정요청.txt", project: "협력사 설명회", owner: "최민재", due: "2026-09-28" },
+      { id: 5, priority: 1, status: "회신 대기", file: "요청사항.txt", project: "협력사 설명회", owner: "최민재", due: "2026-09-28" },
+
+      // 2순위: 내부 검토 중
+      { id: 6, priority: 2, status: "내부 검토 중", file: "납기변경_통화내용.txt", project: "온라인몰 개편", owner: "정수빈", due: "2026-09-28" },
+      { id: 7, priority: 2, status: "내부 검토 중", file: "회의안건_추가.txt", project: "온라인몰 개편", owner: "정수빈", due: "2026-09-28" },
+      { id: 8, priority: 2, status: "내부 검토 중", file: "회의록.txt", project: "온라인몰 개편", owner: "정수빈", due: "2026-09-28" },
+      { id: 9, priority: 2, status: "내부 검토 중", file: "거래처_확인할것.txt", project: "채널 운영 개선", owner: "한유진", due: "2026-09-28" },
+      { id: 10, priority: 2, status: "내부 검토 중", file: "촬영전_확인사항.txt", project: "채널 운영 개선", owner: "한유진", due: "2026-09-28" },
+
+      // 3순위: 일정 조율 중
+      { id: 11, priority: 3, status: "일정 조율 중", file: "업무인수인계_메모.txt", project: "가을 신제품 캠페인", owner: "이하은", due: "2026-09-28" },
+      { id: 12, priority: 3, status: "일정 조율 중", file: "정산메모_임시.txt", project: "가을 신제품 캠페인", owner: "이하은", due: "2026-09-28" },
+      { id: 13, priority: 3, status: "일정 조율 중", file: "계정권한_점검메모.txt", project: "사내 역량 교육", owner: "윤서연", due: "2026-09-28" },
+      { id: 14, priority: 3, status: "일정 조율 중", file: "9월_행사준비_할일.txt", project: "사내 역량 교육", owner: "윤서연", due: "2026-09-28" },
+      { id: 15, priority: 3, status: "일정 조율 중", file: "요청사항_(1).txt", project: "사내 역량 교육", owner: "윤서연", due: "2026-09-28" },
+
+      // 4순위: 자료 취합 중
+      { id: 16, priority: 4, status: "자료 취합 중", file: "자료전달_체크.txt", project: "정기 재고 실사", owner: "강지후", due: "2026-09-28" },
+      { id: 17, priority: 4, status: "자료 취합 중", file: "전화메모_김대리.txt", project: "정기 재고 실사", owner: "강지후", due: "2026-09-28" },
+      { id: 18, priority: 4, status: "자료 취합 중", file: "메일회신_초안.txt", project: "고객 체험 행사", owner: "박도윤", due: "2026-09-28" },
+      { id: 19, priority: 4, status: "자료 취합 중", file: "수정할내용_정리.txt", project: "고객 체험 행사", owner: "박도윤", due: "2026-09-28" },
+      { id: 20, priority: 4, status: "자료 취합 중", file: "회의록_(1).txt", project: "고객 체험 행사", owner: "박도윤", due: "2026-09-28" }
+    ];
+
+    const columns = [
+      { priority: 1, title: "1순위 · 회신 대기", cls: "p1" },
+      { priority: 2, title: "2순위 · 내부 검토 중", cls: "p2" },
+      { priority: 3, title: "3순위 · 일정 조율 중", cls: "p3" },
+      { priority: 4, title: "4순위 · 자료 취합 중", cls: "p4" }
+    ];
+
+    let doneIds = JSON.parse(localStorage.getItem("handover_done_ids") || "[]");
+
+    const projectFilter = document.getElementById("projectFilter");
+    const ownerFilter = document.getElementById("ownerFilter");
+    const searchInput = document.getElementById("searchInput");
+
+    [...new Set(tasks.map(t => t.project))].forEach(p => {
+      const opt = document.createElement("option");
+      opt.value = p; opt.textContent = p;
+      projectFilter.appendChild(opt);
+    });
+
+    [...new Set(tasks.map(t => t.owner))].forEach(o => {
+      const opt = document.createElement("option");
+      opt.value = o; opt.textContent = o;
+      ownerFilter.appendChild(opt);
+    });
+
+    function updateProgress() {
+      const done = doneIds.length;
+      const total = tasks.length;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById("progressText").textContent = `${done} / ${total} (${pct}%)`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+
+    function render() {
+      const q = searchInput.value.trim().toLowerCase();
+      const proj = projectFilter.value;
+      const owner = ownerFilter.value;
+
+      const filtered = tasks.filter(t => {
+        const matchQ = !q || t.file.toLowerCase().includes(q) || t.project.toLowerCase().includes(q) || t.owner.toLowerCase().includes(q);
+        const matchP = proj === "ALL" || t.project === proj;
+        const matchO = owner === "ALL" || t.owner === owner;
+        return matchQ && matchP && matchO;
+      });
+
+      const board = document.getElementById("board");
+      board.innerHTML = "";
+
+      columns.forEach(col => {
+        const colTasks = filtered.filter(t => t.priority === col.priority);
+        const colEl = document.createElement("div");
+        colEl.className = `column ${col.cls}`;
+        colEl.innerHTML = `
+          <div class="col-header">
+            <div class="col-title">${col.title}</div>
+            <span class="badge">${colTasks.length}건</span>
+          </div>
+        `;
+
+        colTasks.forEach(t => {
+          const isDone = doneIds.includes(t.id);
+          const card = document.createElement("div");
+          card.className = `task-card ${isDone ? "done" : ""}`;
+          card.innerHTML = `
+            <input type="checkbox" ${isDone ? "checked" : ""} data-id="${t.id}" />
+            <div class="task-body">
+              <div class="task-title">${t.file}</div>
+              <div class="task-meta">
+                <span class="tag">${t.project}</span>
+                <span class="tag">담당: ${t.owner}</span>
+                <span class="due">기한 ${t.due}</span>
+              </div>
+            </div>
+          `;
+          card.querySelector("input").addEventListener("change", (e) => {
+            const id = Number(e.target.dataset.id);
+            if (e.target.checked) {
+              if (!doneIds.includes(id)) doneIds.push(id);
+            } else {
+              doneIds = doneIds.filter(x => x !== id);
+            }
+            localStorage.setItem("handover_done_ids", JSON.stringify(doneIds));
+            render();
+          });
+          colEl.appendChild(card);
+        });
+
+        board.appendChild(colEl);
+      });
+
+      updateProgress();
+    }
+
+    searchInput.addEventListener("input", render);
+    projectFilter.addEventListener("change", render);
+    ownerFilter.addEventListener("change", render);
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      doneIds = [];
+      localStorage.removeItem("handover_done_ids");
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
